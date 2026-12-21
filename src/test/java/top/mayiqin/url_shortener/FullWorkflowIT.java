@@ -11,10 +11,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 import top.mayiqin.url_shortener.link.LinkValidity;
 import top.mayiqin.url_shortener.link.service.CacheInvalidationRetryJob;
 import top.mayiqin.url_shortener.stats.service.StatsFlushService;
@@ -38,13 +38,13 @@ class FullWorkflowIT {
     private static final String API_TOKEN = "it-api-token-012345678901234567890";
     private static final String ADMIN_TOKEN = "it-admin-token-012345678901234567890";
 
-    @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0")
+    @Container static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0")
             .withDatabaseName("shortlink").withUsername("shortlink").withPassword("shortlink")
             .withInitScript("schema.sql");
     @Container static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379);
     @Container static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3.13-management-alpine")
-            .withUser("integration", "integration");
+            .withAdminUser("integration").withAdminPassword("integration");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
