@@ -1,12 +1,13 @@
 """压测种子短码的生成规则（Python 参照实现）。
 
-必须与三处保持一致：
-  1) Java  Base62Codec.TABLE
-  2) SQL   benchmark/seed.sql 里的 fn_b62()
-  3) 本文件
+必须与两处保持一致：
+  1) SQL   benchmark/seed.sql 里的 fn_b62()
+  2) 本文件
+编码表与历史实验 experiments/shortcode/Base62Codec.java 保持一致，但该实验
+不参与主版本构建，主版本生产短码使用 ShortCodeGenerator 的随机方案。
 
-不一致的后果是压测请求全部 404，而你会误以为是缓存或 BF 的问题——
-非常难查，所以这三处必须有一个交叉校验（见 verify_consistency.py）。
+不一致的后果是压测请求全部 410，而你会误以为是缓存或回源的问题——
+非常难查，所以这两处必须有交叉校验（见 verify_consistency.py）。
 
 注意：种子数据用"模乘置换"生成短码，是因为它保证唯一、无需判重、可批量算出。
 生产环境的短码走 ShortCodeGenerator 的随机方案（模乘置换会被两次 API 调用反解，
@@ -21,7 +22,7 @@ assert len(TABLE) == 62 and len(set(TABLE)) == 62
 
 
 def b62(value: int) -> str:
-    """定长 6 位 Base62 编码，与 Java Base62Codec.encodeFixed 等价。"""
+    """定长 6 位 Base62 编码，与历史实验 Base62Codec.encodeFixed 等价。"""
     if not (0 <= value < DOMAIN):
         raise ValueError(f"value 超出 [0, 62^6): {value}")
     out = []

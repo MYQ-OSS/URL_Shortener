@@ -54,7 +54,7 @@ public class LinkQueryService {
     private final DefaultRedisScript<Long> writeScript = new DefaultRedisScript<>();
 
     /**
-     * 压测分阶段开关（见 benchmark/README.md 2.5 的逐阶段表）：
+     * 压测分阶段开关（见 benchmark/README.md 的缓存对比表）：
      * <ul>
      *   <li>{@code l1-enabled=false, l2-enabled=false} → 裸 MySQL 基线</li>
      *   <li>{@code l1-enabled=false, l2-enabled=true}  → 只有 Redis L2</li>

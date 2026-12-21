@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """生成 Zipf 分布的压测请求日志。只用标准库，无需 pip install。
 
-    python3 gen_requests.py --rows 10000000 --requests 2000000 --alpha 1.0 -o wrk/requests.txt
+    python3 benchmark/gen_requests.py --rows 1000000 --requests 2000000 --alpha 1.0 -o benchmark/wrk/requests.txt
 
 ★ 为什么必须用 Zipf 而不是均匀随机（这是压测最关键的一个决定）
 
@@ -37,14 +37,14 @@ def build_cdf(n: int, alpha: float):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--rows', type=int, default=10_000_000, help='库里的短链总数')
+    ap.add_argument('--rows', type=int, default=1_000_000, help='库里的短链总数（默认与 seed.sql 一致）')
     ap.add_argument('--requests', type=int, default=2_000_000, help='生成多少条请求')
     ap.add_argument('--alpha', type=float, default=1.0, help='Zipf 指数')
     ap.add_argument('--seed', type=int, default=20260726,
                     help='固定随机种子 —— 优化前后必须用同一个种子，否则数据不可比')
     ap.add_argument('--miss-ratio', type=float, default=0.0,
                     help='掺入多少比例的"不存在的短码"，用来同时压测防穿透链路')
-    ap.add_argument('-o', '--out', default='wrk/requests.txt')
+    ap.add_argument('-o', '--out', default='benchmark/wrk/requests.txt')
     a = ap.parse_args()
 
     random.seed(a.seed)      # 可复现是压测报告可信的前提
@@ -67,7 +67,7 @@ def main():
 
     print(f"完成。其中不存在的短码 {n_miss:,} 条（{n_miss / a.requests * 100:.2f}%）")
     print("\n注意：")
-    print("   1. 主版本没有 Bloom；确认 seed 数据与请求日志使用同一个独立数据库")
+    print("   1. 当前主版本没有 Bloom；确认 seed 数据与请求日志使用同一个独立数据库")
     print("   2. 优化前后使用同一个 --seed 和请求日志，同时记录限流与 DB 回源预算")
 
 

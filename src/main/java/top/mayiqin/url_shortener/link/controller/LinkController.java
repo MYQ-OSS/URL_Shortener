@@ -61,10 +61,7 @@ public class LinkController {
         return ok ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
-    /**
-     * 按 gid 列出短链。走 t_link_goto 异构索引两步查询（ADR-005）：
-     * 单分片拿短码 → 按分片键回查主表，全程无广播。
-     */
+    /** 按 gid 列出短链。单库直接读取主表的 gid 索引，最多 100 条，创建后立即可读。 */
     @GetMapping("/list")
     public ResponseEntity<List<Link>> list(@RequestParam @NotBlank String gid,
                                            @RequestParam(defaultValue = "20") int limit,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """算出 Zipf 分布下"本地缓存容量 → L1 命中率 → 期望延迟"的对应关系。
 
-    python3 cache_math.py                       # 默认 N=1000万
+    python3 cache_math.py                       # 默认 N=100万（与 seed.sql 一致）
     python3 cache_math.py --rows 1000000        # 你实际 seed 了多少条就填多少
 
 ★ 为什么要先算再压
@@ -41,7 +41,7 @@ def harmonic(n: int, a: float, exact_upto: int = 2_000_000) -> float:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--rows', type=int, default=10_000_000)
+    ap.add_argument('--rows', type=int, default=1_000_000)
     ap.add_argument('--alphas', type=float, nargs='+', default=[1.0, 1.2])
     a = ap.parse_args()
     N = a.rows

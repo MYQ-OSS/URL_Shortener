@@ -94,7 +94,7 @@ public class StatsFlushService {
                     redis.opsForHyperLogLog().size(StatsKeys.uv(date, uri)),
                     redis.opsForHyperLogLog().size(StatsKeys.uip(date, uri))});
         });
-        // 回执和统计表都位于 ds_0；不能把跨 short_uri 分片的 t_link 更新塞进该事务。
+        // 回执与统计增量必须同事务；t_link 的冗余点击数在事务外按汇总值幂等回写。
         tx.executeWithoutResult(status -> {
             int inserted = jdbc.update("INSERT IGNORE INTO t_stats_flush_batch (batch_id) VALUES (?)", batch.id());
             if (inserted != 0 && !rows.isEmpty()) {

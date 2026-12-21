@@ -1,6 +1,6 @@
 // k6 脚本：按预生成的 Zipf 请求日志压跳转链路（对应 wrk/redirect.lua 的等价实现）
 //
-//   ~/bin/k6 run -e REQ_FILE=/mnt/d/Java/Allproject/URL_Shortener/benchmark/wrk/requests.txt \
+//   k6 run -e REQ_FILE=benchmark/wrk/requests.txt \
 //       -e VUS=200 -e DURATION=60s benchmark/k6/redirect.js
 //
 // 与 lua 版保持完全一致的两个关键设计：
@@ -81,7 +81,7 @@ export default function () {
     else stOther.add(1);
 }
 
-// 收尾报告：对齐 lua 版 done() 的输出格式，方便抄进 results/baseline.md
+// 收尾报告：对齐 lua 版 done() 的输出格式，便于记录到 results/ 下的日期报告
 export function handleSummary(data) {
     // ★ k6 会把"从未被 add 过"的自定义指标从 summary 里整个省略掉（比如全程没有
     //   404 时 st_404 不存在），引用前必须判空，否则 handleSummary 直接抛异常。
@@ -104,7 +104,7 @@ export function handleSummary(data) {
     for (const [st, c] of dist) {
         if (c > 0) out += `  ${st} : ${c} (${((c / total) * 100).toFixed(2)}%)\n`;
     }
-    out += '\n--- 关键指标（抄进 results/baseline.md）---\n';
+    out += '\n--- 关键指标（记录到 results/ 下的日期报告）---\n';
     out += `  QPS        : ${Math.round(rps)}\n`;
     out += `  P50        : ${d['p(50)'].toFixed(2)} ms\n`;
     out += `  P99        : ${d['p(99)'].toFixed(2)} ms\n`;

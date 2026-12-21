@@ -52,5 +52,7 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/.env.local
 benchmark/__pycache__/
+# 预生成的压测请求日志，按需用 benchmark/gen_requests.py 重建
+benchmark/wrk/requests*.txt
 deployment/__pycache__/
 src/main/resources/static/app/

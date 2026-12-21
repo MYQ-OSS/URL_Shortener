@@ -104,7 +104,7 @@ public class ExpiredLinkCleanupJob {
                         truncated = true;
                         break;
                     }
-                    // UPDATE 带 short_uri 分片键；命中后统一失效 L1、L2 和空值缓存。
+                    // 按 short_uri 精确定位并逻辑删除；命中后统一失效 L1、L2 和空值缓存。
                     int updated = linkMapper.update(null, Wrappers.<Link>lambdaUpdate()
                             .eq(Link::getShortUri, link.getShortUri())
                             .eq(Link::getDelFlag, 0)

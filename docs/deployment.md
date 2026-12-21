@@ -57,7 +57,7 @@ python3 deployment/enable-https.py --domain s.mayiqin.top
 
 复用已经注册的 Certbot 账号，但不更改原域名的证书/续期配置。首次配置的 HTTP 站点仅提供 ACME 验证，其他请求返回 503，防止明文传输凭据。HTTPS 成功后访问 `https://s.mayiqin.top/app/`，HTTP 自动跳转 HTTPS。续期 hook 仅在本域名证书更新时校验并 reload Nginx。
 
-DNS 未生效时，可以 `ssh -L 18081:127.0.0.1:8081 aliyun`，通过 `http://127.0.0.1:18081/app/` 验证页面与同源 API；生成的短链接仍使用正式 HTTPS 域名，DNS 和证书就绪前不能声称公网可用。
+DNS 未生效时，可以 `ssh -L 18081:127.0.0.1:8081 <服务器 SSH 别名>`，通过 `http://127.0.0.1:18081/app/` 验证页面与同源 API；生成的短链接仍使用正式 HTTPS 域名，DNS 和证书就绪前不能声称公网可用。
 
 ## 更新与回滚
 

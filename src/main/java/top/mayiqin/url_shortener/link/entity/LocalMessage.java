@@ -24,7 +24,7 @@ public class LocalMessage {
     /** 消息内容 JSON。补偿任务按它执行。 */
     private String payload;
 
-    /** 0 待处理 / 1 成功 / 2 超过重试上限（人工介入）。 */
+    /** 0 待处理 / 1 成功；当前实现不设重试上限，失败会按 next_retry 持续退避重试。 */
     private Integer status;
 
     private Integer retryCount;

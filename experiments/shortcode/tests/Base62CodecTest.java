@@ -11,7 +11,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 这些断言全部在本地跑通过（见 docs/adr.md ADR-003 的验算记录）。
+ * 这些断言全部在本地跑通过（历史验算记录已随旧版 ADR 移除）。
  * 保留它们的意义不只是回归，而是面试时可以说："这些结论我都写了测试。"
  */
 class Base62CodecTest {

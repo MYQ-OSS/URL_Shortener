@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Configuration;
  * </ul>
  *
  * <p>队列 durable，生产者显式 PERSISTENT + mandatory + correlated confirm。
- * 未确认消息保留在本地持久目录；broker 数据目录也必须挂载持久卷。
+ * 未确认事件只在进程内存队列中重试，进程退出即丢失；broker 数据目录必须挂载持久卷。
  */
 @Configuration
 public class RabbitConfig {

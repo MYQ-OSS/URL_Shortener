@@ -20,6 +20,8 @@
         <java.version>21</java.version>
         <mybatis-plus.version>3.5.17</mybatis-plus.version>
         <redisson.version>4.5.0</redisson.version>
+        <!-- Spring Boot 4.0.7 默认管理 2.0.5；与下面显式指定的 1.20.4 模块混用会缺少 shaded IOUtils 导致集成测试失败。 -->
+        <testcontainers.version>1.20.4</testcontainers.version>
     </properties>
 
     <dependencies>

@@ -1,4 +1,6 @@
-# 阿里云部署验收记录
+# 部署验收记录
+
+## 阿里云（2026-10-15）
 
 验收日期：2026-10-15（Asia/Shanghai）。以下是本次实机观察，不是压测或容量承诺。
 
@@ -55,3 +57,40 @@ IssueFlow 保护检查：
 - 公网不反代 Actuator，工作台使用受 Token 保护的 `/admin/stats`；本机健康检查仍为 UP。
 - 本库初始快照：`/var/backups/url-shortener/initial-20261015-2136.sql.gz`，root-only，并已通过 gzip 完整性检查。尚无本项目定时备份、异地备份或外部告警。
 - 更新、回滚和首次安装流程见 [部署说明](deployment.md)。原始基础发行包之后增加了站点安全配置；恢复部署请使用最终发行包或当前仓库模板，不要回退到首次上传的站点模板。
+
+---
+
+## GCP（2026-10-26）
+
+验收日期：2026-10-26（Asia/Shanghai）。第二次实机部署：GCP Ubuntu 24.04.5，2 个逻辑 CPU，系统可见内存 1960 MiB，交换空间 2047 MiB，公网 IP 35.220.229.218。与既有 IssueFlow（`issueflow.service`，127.0.0.1:8080，站点 `mayiqin.top`）和 MySQL 8.0.46 实例共存；发行版 `redis-server` / `rabbitmq-server` 服务已 mask，本项目以 `url-shortener` / `url-shortener-redis` / `url-shortener-rabbitmq` 三个独立 systemd 单元运行。安装前确认 8081、6381、5673、25673、43691 端口空闲，且服务器此前没有 Redis/RabbitMQ 使用者。
+
+### 部署结果
+
+- 工作台：`https://s.mayiqin.top/app/`（本机公网实测 200）；HTTP 自动 301 到 HTTPS。
+- 当前发布：`/opt/url-shortener/releases/url-shortener-20261026-e2ace9f`；`current` 指向该目录。
+- 构建基础 HEAD：`e2ace9f`；工作区另含未提交的文档改动，不影响 JAR 内容。
+- JAR SHA-256：`70f2d9d1f7379da1b2a833b1955c231341c01790ae460b381c328f33be800722`（远端与本地核对一致后才激活）。
+- 本次 `mvn -B package -DskipTests`：后端单测未随打包重跑，以 CI 与既有测试记录为准；Vue 单测 16 通过；浏览器 e2e 未重跑。
+- 使用 `small` profile，Vue 随 JAR 提供；服务器未安装 Docker，未在服务器运行 Maven/npm。
+- 独立证书 `s.mayiqin.top`（ECDSA，到期 2027-01-24）；复用既有 Certbot 账号，续期 timer 已启用。
+
+### 资源与原项目保护
+
+- 限额与阿里云部署一致（384/64/192 MiB，CPU 60%/10%/25%）。激活后采样：应用 cgroup 约 277 MiB、Redis 约 7 MiB、RabbitMQ 约 102 MiB，三个服务 NRestarts 均为 0，整机 available 约 660 MiB。
+- MySQL 复用实例：独立 `url_shortener` 库与最小权限账号（仅本库增删改查，`MAX_USER_CONNECTIONS 4`）；未修改原实例全局配置。
+- 部署全程 `issueflow.service` 主进程 PID 不变（190786）、零重启；`https://mayiqin.top/` 始终返回 200；Nginx 仅做配置校验后的 reload。
+- 新增监听 8081、6381、5673、25673、43691 全部只绑回环；公网访问 `/actuator/health` 返回 404。
+
+### 测试
+
+| 检查 | 结果 |
+| --- | --- |
+| 服务器真实业务 smoke | 打包 Vue、健康检查、匿名拒绝、租户边界、HTTPS 创建、幂等复用、列表、302 跳转、禁用 410、恢复、内网 URL 拦截、管理员指标全部通过 |
+| 异步统计 | 事件真实经过 RabbitMQ → Redis → 定时落库（pv=2）；测试链接结束时已停用 |
+| 公网验证（本机发起） | `/app/` 200、`mayiqin.top` 200、`/actuator/health` 404 |
+
+### 磁盘与运维边界
+
+- 系统盘 8.7 GB，部署后可用约 1.9 GB。验收当日移除 disabled 的 `google-cloud-cli` snap 旧版本（rev 513），journal 设置持久上限 150 MiB（`/etc/systemd/journald.conf.d/disk-cap.conf`），随轮转逐步回落。
+- 初始库快照：`/var/backups/url-shortener/initial-20261026-gcp.sql.gz`（gzip 完整性已校验）。
+- 与阿里云部署相同：尚无本项目定时备份、异地备份或外部告警；不要在这台机器上压测。

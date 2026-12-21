@@ -32,7 +32,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-浏览器打开 `http://127.0.0.1:5173/app/`，默认进入明确标注的演示空间。在「连接设置」填入 gid/API Token 后连接真实服务；“服务地址”留空使用 Vite 代理到本机 8080。管理员 Token 只用于运行观察和维护。凭据仅保存在页面内存。
+浏览器打开 `http://127.0.0.1:5173/app/`，默认进入明确标注的演示空间。在「连接设置」填入 gid/API Token 后连接真实服务；“服务地址”留空使用 Vite 代理到本机 8080。管理员 Token 只用于运行观察和维护。连接凭据在连接成功后保存在浏览器 localStorage（键 `shortlink:connection`），刷新后自动恢复连接；断开连接或切回演示空间即清除，存储不可用时退回仅页面内存。
 
 也可先 `docker compose up -d` 启动三种中间件。新 MySQL 卷自动执行单库初始化脚本；已有卷不会自动更新。应用连接参数需与 Compose 一致，通过 `SPRING_DATASOURCE_*`、`SPRING_DATA_REDIS_*`、`SPRING_RABBITMQ_*` 配置，不能直接沿用其他本机配置的示例密码。
 
@@ -62,7 +62,7 @@ java -jar target/URL_Shortener-0.0.1-SNAPSHOT.jar
 | `POST /admin/cache/local/clear` | 清当前实例的本地缓存 |
 | `POST /admin/expired/clean` | 逻辑删除过期链接并失效缓存；单次有时间预算，返回 `status`/`executed`/`cleanedRows`/`moreRemaining` 区分跑完、提前结束与未抢到锁 |
 | `POST /admin/risk/reload` | 选择性更新域名黑白名单 |
-| `GET /actuator/prometheus` | 内部监控指标；小内存部署只允许本机/SSH 隧道访问，不经公网反代 |
+| `GET /actuator/prometheus` | 内部监控指标，不受管理员 Token 保护；小内存部署只允许本机/SSH 隧道访问，不经公网反代 |
 
 API 使用 `Authorization: Bearer <token>`；管理接口使用 `X-Admin-Token`。禁用后其他实例的 L1 由广播失效，漏收时最多保留本地 TTL；Redis 故障期间的 L2 清理由持久待办恢复后补偿，不能承诺固定秒数。
 
@@ -81,4 +81,3 @@ npm --prefix frontend run test:e2e
 - [安全与可靠性说明](docs/security-reliability-upgrade.md)：鉴权、缓存与统计边界。
 - [精简与切换说明](docs/simplification.md)：本次取舍、旧表兼容和部署检查。
 - [历史实验](experiments/README.md)：分片、号段、数值编码，均不参与默认构建。
-- [历史 ADR](docs/adr.md)、[历史压测](benchmark/results/baseline.md)：保留原实验记录，不作为当前版本性能或无损承诺。

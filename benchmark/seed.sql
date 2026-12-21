@@ -16,17 +16,18 @@
 --
 --  2. 只在独立测试库执行；主版本没有 Bloom 和号段维护前置条件。
 --
---  3. 这里的短码生成规则必须与 历史编码实验与 benchmark/seedcode.py 一致。
+--  3. 这里的短码生成规则必须与历史编码实验和 benchmark/seedcode.py 一致。
 --     已交叉校验通过（5000 个短码完全一致）。修改 SQL 规则时需同时修改 Python 请求生成规则。
 -- ════════════════════════════════════════════════════════════════════════════
 
 SET @total_rows = 1000000;      -- 想要 1000 万就改成 10000000
 SET @batch_size = 10000;        -- 每批提交行数
 
+-- 默认写入 shortlink 测试库；使用其他独立测试库时先修改这一行。
 USE shortlink;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. Base62 定长编码函数（与 Java Base62Codec.encodeFixed 等价）
+-- 1. Base62 定长编码函数（与历史实验 experiments/shortcode/Base62Codec 等价）
 -- ────────────────────────────────────────────────────────────────────────────
 DROP FUNCTION IF EXISTS fn_b62;
 DELIMITER $$
@@ -34,7 +35,7 @@ CREATE FUNCTION fn_b62(n BIGINT UNSIGNED) RETURNS CHAR(6)
     DETERMINISTIC
     NO SQL
 BEGIN
-    -- 这张表必须与 Java Base62Codec.TABLE 逐字符相同
+    -- 这张表必须与历史实验 Base62Codec.TABLE 逐字符相同
     DECLARE tbl CHAR(62) DEFAULT 'kb27yYTIZxKSQuVGwcFspJ01DfnLmdltOzCqAgr9oX3aP8W5MU4HhBjvEeNiR6';
     DECLARE res CHAR(6) DEFAULT '';
     DECLARE i TINYINT DEFAULT 0;
@@ -68,10 +69,15 @@ SELECT n FROM seq;
 -- ────────────────────────────────────────────────────────────────────────────
 -- 3. 批量灌数据
 -- ────────────────────────────────────────────────────────────────────────────
--- seeder 假设独占 t_link：行号从 1 开始，与已有行（如冒烟测试数据）主键冲突。
+-- seeder 假设独占测试库：行号从 1 开始，与已有行（如冒烟测试数据）主键冲突。
 -- Docker 环境靠 `compose down -v` 重建干净卷；非 Docker 环境（本机 MySQL）
 -- 必须先清空。TRUNCATE 保留表结构，只清数据——压测数据本来就可随时重灌。
+-- 同时清空防重预约、统计和缓存失效待办，避免上一轮压测残留影响结果。
 TRUNCATE TABLE t_link;
+TRUNCATE TABLE t_link_dedup;
+TRUNCATE TABLE t_link_stats_daily;
+TRUNCATE TABLE t_stats_flush_batch;
+TRUNCATE TABLE t_local_message;
 
 DROP PROCEDURE IF EXISTS sp_seed_links;
 DELIMITER $$
@@ -131,7 +137,7 @@ SELECT COUNT(*) AS 总行数, COUNT(DISTINCT short_uri) AS 唯一短码数 FROM 
 -- 这两个数必须相等。不相等说明 fn_b62 写错了（大概率是 SUBSTRING 的 off-by-one）。
 
 -- 前 5 行短码应为：bI2Enc  2QP4To  7FDaUb  yDygdD  YdWtx5
--- （已与 Java Base62Codec 和 benchmark/seedcode.py 交叉校验过）
+-- （已与历史实验 Base62Codec 和 benchmark/seedcode.py 交叉校验过）
 SELECT id, short_uri, gid, origin_url FROM t_link ORDER BY id LIMIT 5;
 
 -- 新业务主键采用内置 ASSIGN_ID，不需要修改历史号段表。

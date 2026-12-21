@@ -71,9 +71,11 @@ test('真实连接契约：Bearer、管理员头和主版本运行状态', async
   await expect(page.getByText(/不用于计费或审计/)).toBeVisible()
   await expect(page.getByRole('button', { name: /重建布隆/ })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('operations.png'), fullPage: true })
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+  const stored = await page.evaluate(() => localStorage.getItem('shortlink:connection'))
+  expect(stored).toContain('"mode":"live"')
   await page.reload()
-  await expect(page.locator('.demo-strip')).toBeVisible()
+  await expect(page.locator('.demo-strip')).toHaveCount(0)
+  await expect(page.getByText('投递失败次数', { exact: true })).toBeVisible()
 })
 
 test('四个断点均不产生横向滚动', async ({ page }) => {

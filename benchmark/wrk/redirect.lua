@@ -73,7 +73,7 @@ function done(summary, latency, requests)
    for st, c in pairs(status) do
       io.write(string.format("  %d : %d (%.2f%%)\n", st, c, c / total * 100))
    end
-   io.write("\n--- 关键指标（抄进 results/baseline.md）---\n")
+   io.write("\n--- 关键指标（记录到 results/ 下的日期报告）---\n")
    io.write(string.format("  QPS        : %.0f\n", summary.requests / (summary.duration / 1e6)))
    io.write(string.format("  P50        : %.2f ms\n", latency:percentile(50) / 1000))
    io.write(string.format("  P99        : %.2f ms\n", latency:percentile(99) / 1000))

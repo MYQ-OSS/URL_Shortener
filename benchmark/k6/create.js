@@ -3,7 +3,8 @@
 //   ~/bin/k6 run -e VUS=50 -e DURATION=30s benchmark/k6/create.js
 //
 // 根据目标流量从低并发开始，只对隔离测试环境加压。
-// 通过 shortlink.rate-limit.create.capacity/refill-per-sec 调整限额，没有 enabled 总开关。
+// 通过 shortlink.rate-limit.create.capacity/refill-per-sec 调整限额；
+// 只测创建链路本身时可用 shortlink.rate-limit.enabled=false 关闭限流（默认开启）。
 
 import http from 'k6/http';
 import { vu } from 'k6/execution';

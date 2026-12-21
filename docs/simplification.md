@@ -65,12 +65,3 @@ mvn -Dtest=FullWorkflowIT test
 ```
 
 容器验收不连接开发数据库。默认单测不代表已完成真实数据库验收；`experiments/` 内的历史测试也不属于本次测试结果。历史压测数据仅用于展示原实验，当前版本必须重新压测。
-
-## 本次验证（2026-10-07）
-
-- 后端单测、MVC 与独占临时 Redis 验证：86 项通过，1 项开发环境上下文测试按设计跳过。
-- 前端：13 项 Vitest 通过，TypeScript/生产构建通过，6 项 Playwright 通过（含四断点、剪贴板、二维码和管理员请求契约）。
-- Maven 打包通过；分发 JAR 排除本机 `application-local.yaml`、`sharding-local.yaml`，本地运行仍可读取这些私有资源。
-- 实际 JAR 使用独立临时无密码 Redis 启动，`/app/`、`/admin/stats`、受保护的 `/v3/api-docs` 返回 200，无凭据 API 返回 401。该装配检查禁用统计投递和 MQ 消费，并将 DB/MQ 指向不使用的本机端口，不等于真实数据库与 MQ 业务验收。
-- 本机未检测到 Docker，`FullWorkflowIT` 已同步修改并编译，但未运行完整容器验收；CI 已配置该步骤，本次没有触发远程 CI。
-- 未迁移、删除业务数据库或旧 outbox 数据，也未重启原有后端服务。
