@@ -35,8 +35,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=builder /app/target/URL_Shortener-0.0.1-SNAPSHOT.jar app.jar
 
 # JVM 优化参数 (适用于高并发容器环境)
-ENV JAVA_OPTS="-Xms512m -Xmx1024m -XX:+UseG1GC -XX:+UseStringDeduplication -Dfile.encoding=UTF-8"
-ENV SPRING_PROFILES_ACTIVE="prod"
+ENV JAVA_OPTS="-Xms128m -Xmx448m -XX:+UseG1GC -XX:+UseStringDeduplication -Dfile.encoding=UTF-8"
 
 EXPOSE 8080
 

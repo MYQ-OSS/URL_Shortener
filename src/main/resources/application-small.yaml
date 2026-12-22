@@ -1,7 +1,11 @@
-# 共享 2 核小内存主机专用；凭据只从服务器的 root-only EnvironmentFile 注入。
+# 共享 2 核小内存主机专用（--spring.profiles.active=small）。
+# 只覆盖小内存部署的资源上限与回环连接地址；凭据由 app.env 注入，
+# 沿用 application.yaml 的 SPRING_DATASOURCE_*、SPRING_DATA_REDIS_*、SPRING_RABBITMQ_* 与 SHORTLINK_* 占位符约定。
+# ${ENV:默认值} 中的默认值与 deployment/ 下 systemd、Redis、RabbitMQ 模板保持一致。
 server:
-  address: 127.0.0.1
-  port: 8081
+  # 只监听回环，由 Nginx 反代；默认端口与 activate-release.py 的健康检查一致。
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8081}
   shutdown: graceful
   tomcat:
     threads:
@@ -20,8 +24,8 @@ spring:
       connection-timeout: 3000
   data:
     redis:
-      host: 127.0.0.1
-      port: 6381
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6381}
       timeout: 750ms
   # Redisson starter 的配置前缀仍是 spring.redis.redisson，不是 spring.data.redis。
   redis:
@@ -31,7 +35,7 @@ spring:
         nettyThreads: 2
         password: "${SPRING_DATA_REDIS_PASSWORD}"
         singleServerConfig:
-          address: "redis://127.0.0.1:6381"
+          address: "redis://${SPRING_DATA_REDIS_HOST:127.0.0.1}:${SPRING_DATA_REDIS_PORT:6381}"
           connectionMinimumIdleSize: 1
           connectionPoolSize: 8
           subscriptionConnectionMinimumIdleSize: 1
@@ -41,9 +45,9 @@ spring:
           timeout: 750
           retryAttempts: 1
   rabbitmq:
-    host: 127.0.0.1
-    port: 5673
-    virtual-host: /url-shortener
+    host: ${SPRING_RABBITMQ_HOST:127.0.0.1}
+    port: ${SPRING_RABBITMQ_PORT:5673}
+    virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:/url-shortener}
     cache:
       channel:
         size: 8
@@ -54,27 +58,24 @@ spring:
         prefetch: 16
 
 shortlink:
-  domain: ${SHORTLINK_DOMAIN}
-  cors:
-    allowed-origins: ${SHORTLINK_DOMAIN}
   proxy:
-    trusted-cidrs: 127.0.0.1/32,::1/128
+    trusted-cidrs: ${SHORTLINK_TRUSTED_PROXIES:127.0.0.1/32,::1/128}
   cache:
-    local-max-size: 2000
+    local-max-size: ${SHORTLINK_CACHE_LOCAL_MAX_SIZE:2000}
   stats:
-    max-pending: 512
+    max-pending: ${SHORTLINK_STATS_MAX_PENDING:512}
   fallback:
-    create-qps: 2
-    redirect-qps: 30
-    db-qps: 15
-    db-max-concurrent: 2
+    create-qps: ${SHORTLINK_FALLBACK_CREATE_QPS:2}
+    redirect-qps: ${SHORTLINK_FALLBACK_REDIRECT_QPS:30}
+    db-qps: ${SHORTLINK_FALLBACK_DB_QPS:15}
+    db-max-concurrent: ${SHORTLINK_FALLBACK_DB_MAX_CONCURRENT:2}
   rate-limit:
     create:
-      capacity: 5
-      refill-per-sec: 2
+      capacity: ${SHORTLINK_RATE_LIMIT_CREATE_CAPACITY:5}
+      refill-per-sec: ${SHORTLINK_RATE_LIMIT_CREATE_REFILL_PER_SEC:2}
     redirect:
-      capacity: 40
-      refill-per-sec: 20
+      capacity: ${SHORTLINK_RATE_LIMIT_REDIRECT_CAPACITY:40}
+      refill-per-sec: ${SHORTLINK_RATE_LIMIT_REDIRECT_REFILL_PER_SEC:20}
 
 springdoc:
   api-docs:

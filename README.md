@@ -24,7 +24,7 @@ Spring Boot 4.0.7 / Java 21 / MyBatis-Plus / MySQL / Redis / Caffeine / RabbitMQ
 
 必须通过环境变量提供两个独立随机 Token（均至少 32 字符）：`SHORTLINK_API_TOKEN`、`SHORTLINK_ADMIN_TOKEN`。默认 API Token 绑定 `gid=default`，前端构建不注入 Token。
 
-本地已有中间件时，在未跟踪的 `application-local.yaml` 中配置 MySQL、Redis 和 RabbitMQ：
+默认 `application.yaml` 只保留通用配置和环境变量占位符，不包含本机连接信息；默认 profile 需要提供 `SPRING_DATASOURCE_*`、`SPRING_DATA_REDIS_*`、`SPRING_RABBITMQ_*` 与 `SHORTLINK_DOMAIN`（Docker Compose 已内置开发值）。本地开发在未跟踪的 `application-local.yaml` 中配置 MySQL、Redis、RabbitMQ、本地域名、CORS 与风控示例：
 
 ```powershell
 mvn spring-boot:run "-Dspring-boot.run.profiles=local"
@@ -34,7 +34,15 @@ npm --prefix frontend run dev
 
 浏览器打开 `http://127.0.0.1:5173/app/`，默认进入明确标注的演示空间。在「连接设置」填入 gid/API Token 后连接真实服务；“服务地址”留空使用 Vite 代理到本机 8080。管理员 Token 只用于运行观察和维护。连接凭据在连接成功后保存在浏览器 localStorage（键 `shortlink:connection`），刷新后自动恢复连接；断开连接或切回演示空间即清除，存储不可用时退回仅页面内存。
 
-也可先 `docker compose up -d` 启动三种中间件。新 MySQL 卷自动执行单库初始化脚本；已有卷不会自动更新。应用连接参数需与 Compose 一致，通过 `SPRING_DATASOURCE_*`、`SPRING_DATA_REDIS_*`、`SPRING_RABBITMQ_*` 配置，不能直接沿用其他本机配置的示例密码。
+一键完整栈（应用镜像 + MySQL + Redis + RabbitMQ）：
+
+```powershell
+docker compose up -d --build
+```
+
+访问 `http://localhost:8080/app/`。新 MySQL 卷自动执行单库初始化脚本；已有卷不会自动更新。Compose 中的开发凭据仅用于本地，共享或对外环境请通过环境变量或 `.env` 覆盖 `SHORTLINK_API_TOKEN`、`SHORTLINK_ADMIN_TOKEN` 等值。需要监控时执行 `docker compose --profile monitoring up -d`，Prometheus 位于 `http://localhost:9090`，Alertmanager 位于 `http://localhost:9093`（默认不发送外部通知），Grafana 位于 `http://localhost:3000`（默认 `admin/admin`，已预置 Prometheus 数据源）。
+
+只启动中间件并在本机运行后端时，使用 `docker compose up -d mysql redis rabbitmq`，并通过 `SPRING_DATASOURCE_*`、`SPRING_DATA_REDIS_*`、`SPRING_RABBITMQ_*` 与 Compose 配置对齐，不能直接沿用其他本机配置的示例密码。
 
 让后端同时提供页面：
 

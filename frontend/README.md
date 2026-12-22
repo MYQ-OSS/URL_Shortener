@@ -16,7 +16,7 @@ npm run dev
 
 开发时服务地址推荐留空，Vite 将 `/api`、`/admin` 代理到 `http://127.0.0.1:8080`，无需浏览器跨域。可在当前终端设置 `API_PROXY_TARGET` 改变代理目标。
 
-若填写服务地址，浏览器会直接访问该源。后端默认只允许 `http://localhost:5173`、`http://127.0.0.1:5173`，并放行不带 Token 的 CORS 预检；正式请求仍要求 Token。部署其他前端域名时设置 `SHORTLINK_CORS_ORIGINS`（逗号分隔的完整来源）并重启后端。不要把 Token 环境变量写入前端构建环境。
+若填写服务地址，浏览器会直接访问该源。后端 `local` profile 默认允许 `http://localhost:5173`、`http://127.0.0.1:5173`，并放行不带 Token 的 CORS 预检；正式请求仍要求 Token。其他 profile 默认不放开跨域来源，部署前端域名时设置 `SHORTLINK_CORS_ORIGINS`（逗号分隔的完整来源）并重启后端。不要把 Token 环境变量写入前端构建环境。
 
 ## 接入 Spring Boot
 

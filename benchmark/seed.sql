@@ -11,13 +11,12 @@
 --
 --  1. 种子短码用「模乘置换」生成：code = b62((row * 1000000007 + 20260726) mod 62^6)
 --     这保证唯一、无需判重、可批量算出，而且 Python 的请求生成器能算出同一批短码。
---     生产短码走 ShortCodeGenerator 的随机方案（模乘置换会被两次 API 调用反解，
---     见 ADR-003）；测试数据不需要抗枚举，用它完全没问题。
+--     生产短码走 ShortCodeGenerator 的随机方案（模乘置换可被反解，仅用于可复现测试数据）。
 --
---  2. 只在独立测试库执行；主版本没有 Bloom 和号段维护前置条件。
+--  2. 只在独立测试库执行；执行前先导入当前 sql/schema.sql。
 --
---  3. 这里的短码生成规则必须与历史编码实验和 benchmark/seedcode.py 一致。
---     已交叉校验通过（5000 个短码完全一致）。修改 SQL 规则时需同时修改 Python 请求生成规则。
+--  3. 这里的短码生成规则必须与 benchmark/seedcode.py 一致。
+--     修改 SQL 规则时需同时修改 Python 请求生成规则，可运行 verify_consistency.py 校验。
 -- ════════════════════════════════════════════════════════════════════════════
 
 SET @total_rows = 1000000;      -- 想要 1000 万就改成 10000000
@@ -140,7 +139,7 @@ SELECT COUNT(*) AS 总行数, COUNT(DISTINCT short_uri) AS 唯一短码数 FROM 
 -- （已与历史实验 Base62Codec 和 benchmark/seedcode.py 交叉校验过）
 SELECT id, short_uri, gid, origin_url FROM t_link ORDER BY id LIMIT 5;
 
--- 新业务主键采用内置 ASSIGN_ID，不需要修改历史号段表。
+-- 新业务主键采用 MyBatis-Plus 内置 ASSIGN_ID。
 
 DROP TABLE IF EXISTS t_seq_10k;
 DROP PROCEDURE IF EXISTS sp_seed_links;

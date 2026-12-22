@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clients = Number(process.env.CLIENTS ?? 4);
 const vus = Number(process.env.VUS_PER_CLIENT ?? 64);
 const duration = Number(process.env.STAGE_SECONDS ?? 30);
-const codesPath = path.resolve(process.env.REQ_FILE ?? path.join(root, '.local/loadtest/requests.txt'));
+const codesPath = path.resolve(process.env.REQ_FILE ?? path.join(root, 'benchmark/wrk/requests.txt'));
 const resultDir = path.resolve(process.env.RESULT_DIR ?? path.join(root, '.local/loadtest/fanout'));
 const codes = fs.readFileSync(codesPath, 'utf8').split(/\r?\n/).filter(Boolean);
 
@@ -25,7 +25,7 @@ const exits = Array.from({ length: clients }, (_, index) => new Promise((resolve
         cwd: root,
         env: {
             ...process.env,
-            BASE_URL: process.env.BASE_URL ?? 'http://127.0.0.1:18080',
+            BASE_URL: process.env.BASE_URL ?? 'http://127.0.0.1:8080',
             REQ_FILE: codesPath,
             STAGES: String(vus),
             STAGE_SECONDS: String(duration),

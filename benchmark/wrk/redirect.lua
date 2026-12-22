@@ -1,6 +1,6 @@
 -- wrk 脚本：按预生成的 Zipf 请求日志压跳转链路
 --
---   wrk -t8 -c200 -d60s --latency -s wrk/redirect.lua http://127.0.0.1:8080
+--   wrk -t8 -c200 -d60s --latency -s benchmark/wrk/redirect.lua http://127.0.0.1:8080 -- benchmark/wrk/requests.txt
 --
 -- 两个关键设计：
 --
@@ -24,10 +24,10 @@ end
 
 -- init 在每个 wrk 线程内独立执行一次
 function init(args)
-   local path = args[1] or "wrk/requests.txt"
+   local path = args[1] or "benchmark/wrk/requests.txt"
    local f = io.open(path, "r")
    if not f then
-      error("读不到请求日志: " .. path .. "\n先运行: python3 gen_requests.py")
+      error("读不到请求日志: " .. path .. "\n先运行: python3 benchmark/gen_requests.py")
    end
    for line in f:lines() do
       if #line > 0 then

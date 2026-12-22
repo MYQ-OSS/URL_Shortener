@@ -24,7 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(value = {LinkController.class, RedirectController.class}, properties = {
         "shortlink.auth.tokens.default=test-api-token-012345678901234567890",
-        "shortlink.admin.token=test-admin-token-012345678901234567890"})
+        "shortlink.admin.token=test-admin-token-012345678901234567890",
+        "shortlink.cors.allowed-origins=http://127.0.0.1:5173,http://localhost:5173"})
 @Import({WebConfig.class, ApiInterceptor.class, ApiCredentials.class, AdminInterceptor.class, ClientIpResolver.class})
 class ApiSecurityTest {
     private static final String TOKEN = "Bearer test-api-token-012345678901234567890";

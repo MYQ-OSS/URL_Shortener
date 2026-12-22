@@ -6,7 +6,7 @@
 // 与 lua 版保持完全一致的两个关键设计：
 //
 // 1) 请求序列来自预生成文件而不是运行时随机——
-//    "优化前/优化后"打的是完全相同的请求序列，数据才可比（ADR-012）。
+//    "优化前/优化后"打的是完全相同的请求序列，数据才可比。
 // 2) 每个 VU 从文件的不同确定性偏移开始（(vuId-1)*9973 % n，9973 是质数），
 //    否则所有 VU 同时打同一个短码，会人为制造出一个不存在的超级热点，命中率虚高。
 //
@@ -20,10 +20,10 @@ import { vu } from 'k6/execution';
 import { Counter, Trend } from 'k6/metrics';
 
 const codes = new SharedArray('codes', function () {
-    const path = __ENV.REQ_FILE || './wrk/requests.txt';
+    const path = __ENV.REQ_FILE || 'benchmark/wrk/requests.txt';
     const text = open(path);
     if (!text) {
-        throw new Error('读不到请求日志: ' + path + '\n先运行: python gen_requests.py');
+        throw new Error('读不到请求日志: ' + path + '\n先运行: python benchmark/gen_requests.py');
     }
     // trim 必须做：Windows 下 Python 文本模式写出的文件是 CRLF 行尾，
     // split('\n') 后每行尾部带 '\r'，不剥掉会拼出非法 URL（wrk 的 f:lines() 会自动剥）

@@ -9,7 +9,7 @@
 - `/api/**` 使用 Bearer Token，默认绑定 `gid=default`；创建、列表必须匹配该身份。
 - 启用/禁用 SQL 同时校验短码、gid 的精确大小写、未删除与非风控封禁状态。他人短码不能修改；风控封禁不能被用户恢复。
 - `/admin/**` 只接受 `X-Admin-Token`，不接受查询参数中的 Token；`/actuator/**` 与 springdoc 端点不经过该拦截器，必须由部署层限制为本机/SSH 隧道访问，不能反代到公网。
-- CORS 默认只允许本机两个 Vite 来源。可通过 `SHORTLINK_CORS_ORIGINS` 配置完整来源；只有合法 OPTIONS 预检不要求 Token，正式请求仍鉴权。
+- CORS 在 `local` profile 默认只允许本机两个 Vite 来源；默认 profile 不放开跨域来源。可通过 `SHORTLINK_CORS_ORIGINS` 配置完整来源；只有合法 OPTIONS 预检不要求 Token，正式请求仍鉴权。
 - 前端凭据保存在浏览器 localStorage（键 `shortlink:connection`），刷新后自动恢复，断开连接或切回演示空间即清除；不写入 sessionStorage、URL 或构建文件。开发时服务地址留空使用同源代理。
 
 ## URL、有效期与缓存

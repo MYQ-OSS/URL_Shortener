@@ -1,6 +1,6 @@
 # 共享小内存服务器部署
 
-本项目在本机构建 Vue 和 JAR，服务器只负责运行。不要在共享 2 核主机上运行开发用 `docker-compose.yml`：它会新增 MySQL、占用 3306，并设置 1 GiB InnoDB 缓冲池。
+本项目在本机构建 Vue 和 JAR，服务器只负责运行。不要在共享 2 核主机上运行开发用 `docker-compose.yml`：它会额外启动 MySQL、Redis、RabbitMQ 和应用容器，并占用 3306/6379/5672 等端口。
 
 ## 隔离边界
 
@@ -23,7 +23,7 @@ Redis 使用 AOF everysec、`noeviction`，避免淘汰统计幂等键和缓存�
 先确认 SSH 主机、系统资源、原站点健康、所有目标目录/端口空闲及 MySQL root 本地管理连接可用。安装软件和新增站点前取得服务器所有者确认。
 
 1. 本机执行 `npm --prefix frontend ci`、`npm --prefix frontend run test`、`npm --prefix frontend run build:backend`、`npm --prefix frontend run test:e2e`、`mvn -B package`。
-2. 检查 JAR 包含 `static/app/index.html`、`application-small.yaml`，且不包含本机 `application-local.yaml`、`sharding-local.yaml`。
+2. 检查 JAR 包含 `static/app/index.html`、`application-small.yaml`，且不包含本机 `application-local.yaml`。
 3. 将 JAR、`deployment/`、`sql/schema.sql` 上传到新的 `/opt/url-shortener/releases/<release>` 目录，核对 SHA-256。部署对应当前工作区构建结果，不应假定未提交的改动已属于 HEAD。
 4. 首次安装 Redis、RabbitMQ 前，确认服务器没有其他使用者。禁止默认包服务自动监听公网：
 

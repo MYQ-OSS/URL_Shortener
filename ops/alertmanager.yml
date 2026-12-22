@@ -1,0 +1,10 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname"]
+  receiver: "null"
+
+# 本地默认不发送外部通知；需要邮件/Webhook 时在此新增 receiver 并修改 route。
+receivers:
+  - name: "null"

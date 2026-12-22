@@ -1,6 +1,6 @@
 // k6 脚本：压创建接口（对应 wrk/create.lua 的等价实现）
 //
-//   ~/bin/k6 run -e VUS=50 -e DURATION=30s benchmark/k6/create.js
+//   k6 run -e VUS=50 -e DURATION=30s benchmark/k6/create.js
 //
 // 根据目标流量从低并发开始，只对隔离测试环境加压。
 // 通过 shortlink.rate-limit.create.capacity/refill-per-sec 调整限额；

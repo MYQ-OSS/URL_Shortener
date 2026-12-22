@@ -18,7 +18,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final String[] allowedOrigins;
 
     public WebConfig(AdminInterceptor adminInterceptor, ApiInterceptor apiInterceptor,
-                     @Value("${shortlink.cors.allowed-origins:http://127.0.0.1:5173,http://localhost:5173}") String origins) {
+                     @Value("${shortlink.cors.allowed-origins:}") String origins) {
         this.adminInterceptor = adminInterceptor;
         this.apiInterceptor = apiInterceptor;
         this.allowedOrigins = Arrays.stream(origins.split(",")).map(String::trim)

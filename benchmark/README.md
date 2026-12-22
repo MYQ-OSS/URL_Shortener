@@ -9,7 +9,7 @@
 
 仅在独立测试数据库使用 `seed.sql`；它会操作辅助表和函数并写入大量记录，不要在业务库执行。先导入当前 `sql/schema.sql`，再检查种子数据与 `seedcode.py` 的短码规则一致。
 
-当前主版本没有 Bloom、号段和分片组件，不需要重建过滤器或推进号段表。种子数值编码仅用于生成可复现的测试输入，与生产随机短码无关。
+当前主版本只需先导入 `sql/schema.sql`。种子数值编码仅用于生成可复现的测试输入，与生产随机短码无关；`seed.sql` 会清空五张业务表，只能对独立测试库执行。
 
 ```powershell
 # 项目根目录；使用明确的独立测试库和相应连接配置
@@ -57,9 +57,23 @@ wrk -t2 -c10 -d30s --latency -s benchmark/wrk/create.lua http://127.0.0.1:8080
 k6 run -e VUS=10 -e DURATION=30s benchmark/k6/create.js
 ```
 
-依据目标流量逐步增加负载，没有固定的创建/访问比要求。观察 QPS、P95/P99、数据库错误、连接池、统计 pending/dropped/publishFailures。当前主版本不再暴露号段或 Bloom 指标。
+依据目标流量逐步增加负载，没有固定的创建/访问比要求。观察 QPS、P95/P99、数据库错误、连接池、统计 pending/dropped/publishFailures。
 
 访问统计允许少量损失：容量、进程关闭、崩溃、Redis 故障都可能影响数据。测试中对齐消费和落库时间再对账，记录事件丢弃及统计延迟，不要从 `dropped=0` 推出端到端无损。
+
+## 本机 Node 发压器
+
+没有 wrk/k6 时可使用仓库自带的 Node 脚本，仅允许向回环地址发压：
+
+```powershell
+# 单进程：STAGES / STAGE_SECONDS / REQ_FILE / RESULT_FILE
+node benchmark/local-redirect.mjs
+
+# 多进程：CLIENTS / VUS_PER_CLIENT / STAGE_SECONDS / REQ_FILE / RESULT_DIR / BASE_URL
+node benchmark/local-redirect-fanout.mjs
+```
+
+两者默认读取 `benchmark/wrk/requests.txt`，默认目标 `http://127.0.0.1:8080`，并校验每个响应都是指向 `https://example.com/seed/` 的 302；报告输出可用 `RESULT_FILE` 或 `RESULT_DIR` 指定。
 
 ## 结果
 

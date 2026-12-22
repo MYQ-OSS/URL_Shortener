@@ -60,6 +60,7 @@ class FullWorkflowIT {
         registry.add("spring.rabbitmq.password", () -> "integration");
         registry.add("shortlink.admin.token", () -> ADMIN_TOKEN);
         registry.add("shortlink.auth.tokens.default", () -> API_TOKEN);
+        registry.add("shortlink.domain", () -> "localhost:8080");
         registry.add("shortlink.risk.block-private-network", () -> false);
     }
 

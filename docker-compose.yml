@@ -1,12 +1,57 @@
-# 一键起全部中间件。
+# 一键启动完整本地栈：应用镜像 + MySQL + Redis + RabbitMQ，可选监控。
 #
-# ⚠️ 不要装在宿主机上。环境必须能随时推倒重建，否则压测数据不可复现——
-# 而"压测数据可复现"是这个项目简历价值的地基。
 #
-#   docker compose up -d
-#   docker compose down -v     # -v 连数据卷一起删，回到干净状态
+#   docker compose up -d --build                # 应用：http://localhost:8080/app/
+#   docker compose down -v                      # -v 连数据卷一起删，回到干净状态
+#   docker compose --profile monitoring up -d   # 额外启动 Prometheus(9090) + Grafana(3000)
+#
+# 开发凭据仅用于本地；共享或对外环境请通过环境变量或 .env 覆盖
+# SHORTLINK_API_TOKEN、SHORTLINK_ADMIN_TOKEN 等值。
+#
+# 资源限制按 8 vCPU / 4 GB 的 Hyper-V 虚拟机预算设置：
+#   核心栈（app+mysql+redis+rabbitmq）内存上限约 2.1 GiB，
+#   开启 monitoring 后总计约 2.6 GiB，其余留给虚拟机系统和 Docker。
+#   如调整虚拟机规格，请同步增减各服务的 deploy.resources.limits 及内部堆/缓存参数。
 
 services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sl-app
+    ports: ["8080:8080"]
+    environment:
+      TZ: Asia/Shanghai
+      # 4 GB 虚拟机下限制 JVM 堆，避免与 MySQL/Redis/RabbitMQ 争抢内存。
+      JAVA_OPTS: "-Xms128m -Xmx448m -XX:+UseG1GC -XX:+UseStringDeduplication -Dfile.encoding=UTF-8"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/shortlink?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true"
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root123
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin123
+      SHORTLINK_DOMAIN: ${SHORTLINK_DOMAIN:-localhost:8080}
+      SHORTLINK_API_TOKEN: ${SHORTLINK_API_TOKEN:-dev-api-token-0123456789abcdefghijklmn}
+      SHORTLINK_ADMIN_TOKEN: ${SHORTLINK_ADMIN_TOKEN:-dev-admin-token-0123456789abcdefghijklm}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: "768M"
+    networks:
+      - shortlink
+
   mysql:
     image: mysql:8.0
     container_name: sl-mysql
@@ -18,9 +63,10 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_general_ci
-      # 压测相关参数。默认值在容器里往往偏小，会让你误判瓶颈在 DB。
-      - --max_connections=1000
-      - --innodb_buffer_pool_size=1G
+      # 4 GB 虚拟机：收窄连接数与缓冲池；关闭 performance_schema 节省约百兆常驻内存。
+      - --max_connections=200
+      - --innodb_buffer_pool_size=256M
+      - --performance_schema=OFF
       # 统计批次回执和增量必须持久提交，历史非持久模式压测结果需要重测。
       - --innodb_flush_log_at_trx_commit=1
       - --slow_query_log=1
@@ -34,6 +80,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: "768M"
+    networks:
+      - shortlink
 
   redis:
     image: redis:7-alpine
@@ -46,7 +99,7 @@ services:
       - --appendfsync
       - "everysec"
       - --maxmemory
-      - 512mb
+      - 96mb
       - --maxmemory-policy
       - noeviction
       # HyperLogLog 保持默认稀疏编码阈值，用于访问趋势的 UV/UIP 估计。
@@ -59,6 +112,13 @@ services:
       retries: 10
     volumes:
       - redis-data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: "192M"
+    networks:
+      - shortlink
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
@@ -76,6 +136,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: "448M"
+    networks:
+      - shortlink
 
   # 可选监控
   prometheus:
@@ -85,7 +152,32 @@ services:
     volumes:
       - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
+    # Linux 上把 host.docker.internal 映射到宿主机网关；Docker Desktop 自带该解析。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "192M"
+    networks:
+      - shortlink
     profiles: ["monitoring"]           # docker compose --profile monitoring up -d
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: sl-alertmanager
+    ports: ["9093:9093"]
+    volumes:
+      - ./ops/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+    networks:
+      - shortlink
+    profiles: ["monitoring"]
 
   grafana:
     image: grafana/grafana:latest
@@ -93,7 +185,24 @@ services:
     ports: ["3000:3000"]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      # 预置 Prometheus 数据源，启动后无需手动配置。
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"
+    networks:
+      - shortlink
     profiles: ["monitoring"]
+
+# 显式声明项目专用网络，服务通过服务名经 Docker 内嵌 DNS 互相访问。
+networks:
+  shortlink:
+    driver: bridge
 
 volumes:
   mysql-data:

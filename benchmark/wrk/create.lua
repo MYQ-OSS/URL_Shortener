@@ -1,11 +1,11 @@
 -- wrk 脚本：压创建接口
 --
---   wrk -t4 -c50 -d30s --latency -s wrk/create.lua http://127.0.0.1:8080
+--   wrk -t4 -c50 -d30s --latency -s benchmark/wrk/create.lua http://127.0.0.1:8080
 --
 -- 根据目标流量从低并发开始，只对隔离测试环境加压。
 --
 -- 设置 SHORTLINK_API_TOKEN 和其绑定的 SHORTLINK_API_GID（默认 default）。
--- 创建接口默认限流 10 QPS/gid，压测时通过服务端配置调整。
+-- 创建限流默认令牌桶 capacity=20、refill=10/s，压测时通过服务端配置调整。
 
 local counter = 0
 local token = assert(os.getenv("SHORTLINK_API_TOKEN"), "缺少 SHORTLINK_API_TOKEN")

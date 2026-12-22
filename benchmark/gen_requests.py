@@ -67,7 +67,7 @@ def main():
 
     print(f"完成。其中不存在的短码 {n_miss:,} 条（{n_miss / a.requests * 100:.2f}%）")
     print("\n注意：")
-    print("   1. 当前主版本没有 Bloom；确认 seed 数据与请求日志使用同一个独立数据库")
+    print("   1. 确认 seed 数据与请求日志使用同一个独立数据库")
     print("   2. 优化前后使用同一个 --seed 和请求日志，同时记录限流与 DB 回源预算")
 
 

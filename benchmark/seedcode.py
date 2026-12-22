@@ -10,8 +10,8 @@
 非常难查，所以这两处必须有交叉校验（见 verify_consistency.py）。
 
 注意：种子数据用"模乘置换"生成短码，是因为它保证唯一、无需判重、可批量算出。
-生产环境的短码走 ShortCodeGenerator 的随机方案（模乘置换会被两次 API 调用反解，
-见 ADR-003）。测试数据不需要抗枚举，所以这里用它完全没问题。
+生产环境的短码走 ShortCodeGenerator 的随机方案（模乘置换可被反解，仅用于
+可复现的测试数据）。
 """
 TABLE = "kb27yYTIZxKSQuVGwcFspJ01DfnLmdltOzCqAgr9oX3aP8W5MU4HhBjvEeNiR6"
 DOMAIN = 62 ** 6          # 56,800,235,584

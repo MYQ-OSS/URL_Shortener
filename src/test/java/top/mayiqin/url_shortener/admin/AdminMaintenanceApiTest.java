@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(value = AdminController.class, properties = {
         "shortlink.auth.tokens.default=test-api-token-012345678901234567890",
-        "shortlink.admin.token=test-admin-token-012345678901234567890"})
+        "shortlink.admin.token=test-admin-token-012345678901234567890",
+        "shortlink.cors.allowed-origins=http://127.0.0.1:5173,http://localhost:5173"})
 @Import({WebConfig.class, ApiInterceptor.class, ApiCredentials.class, AdminInterceptor.class})
 class AdminMaintenanceApiTest {
     private static final String TOKEN = "test-admin-token-012345678901234567890";

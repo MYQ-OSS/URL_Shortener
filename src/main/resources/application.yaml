@@ -6,10 +6,10 @@ spring:
     name: URL_Shortener
 
   datasource:
-    # 本机示例连接；部署时通过私有配置或 SPRING_DATASOURCE_* 覆盖。
-    url: jdbc:mysql://127.0.0.1:3306/shortlink?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true
-    username: root
-    password: 1234
+    # 必填：SPRING_DATASOURCE_URL / SPRING_DATASOURCE_USERNAME / SPRING_DATASOURCE_PASSWORD
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 20
@@ -18,9 +18,10 @@ spring:
 
   data:
     redis:
-      host: 127.0.0.1
-      port: 6379
-      password: 1234
+      # 必填：SPRING_DATA_REDIS_HOST / SPRING_DATA_REDIS_PORT；无密码时 SPRING_DATA_REDIS_PASSWORD 可为空
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
       timeout: 500ms
       lettuce:
         pool:
@@ -29,10 +30,11 @@ spring:
           min-idle: 4
 
   rabbitmq:
-    host: 127.0.0.1
-    port: 5672
-    username: guest
-    password: guest
+    # 必填：SPRING_RABBITMQ_HOST / SPRING_RABBITMQ_PORT / SPRING_RABBITMQ_USERNAME / SPRING_RABBITMQ_PASSWORD
+    host: ${SPRING_RABBITMQ_HOST}
+    port: ${SPRING_RABBITMQ_PORT}
+    username: ${SPRING_RABBITMQ_USERNAME}
+    password: ${SPRING_RABBITMQ_PASSWORD}
     publisher-confirm-type: correlated   # 统计消息要确认，否则丢了都不知道
     publisher-returns: true
     connection-timeout: 2000
@@ -61,44 +63,49 @@ mybatis-plus:
 
 shortlink:
   cors:
-    # 只放行合法预检；正式请求仍要求凭据。
-    allowed-origins: ${SHORTLINK_CORS_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+    # 只放行合法预检；正式请求仍要求凭据。跨域来源通过 SHORTLINK_CORS_ORIGINS 配置。
+    allowed-origins: ${SHORTLINK_CORS_ORIGINS:}
   proxy:
     trusted-cidrs: ${SHORTLINK_TRUSTED_PROXIES:}
   fallback:
     # 每实例保护预算，限制 Redis 故障时的数据库压力。
-    create-qps: 10
-    redirect-qps: 1000
-    db-qps: 200
-    db-max-concurrent: 8
+    create-qps: ${SHORTLINK_FALLBACK_CREATE_QPS:10}
+    redirect-qps: ${SHORTLINK_FALLBACK_REDIRECT_QPS:1000}
+    db-qps: ${SHORTLINK_FALLBACK_DB_QPS:200}
+    db-max-concurrent: ${SHORTLINK_FALLBACK_DB_MAX_CONCURRENT:8}
   stats:
     # 访问趋势使用有界内存队列，满或退出时允许丢失，不用于审计。
-    max-pending: 4096
-    confirm-timeout-millis: 5000
+    enabled: ${SHORTLINK_STATS_ENABLED:true}
+    max-pending: ${SHORTLINK_STATS_MAX_PENDING:4096}
+    confirm-timeout-millis: ${SHORTLINK_STATS_CONFIRM_TIMEOUT_MILLIS:5000}
   admin:
     token: ${SHORTLINK_ADMIN_TOKEN:}
   auth:
     tokens:
       default: ${SHORTLINK_API_TOKEN:}
-  domain: localhost:8080
+  # 必填：短链对外域名，例如 https://s.example.com 或 localhost:8080
+  domain: ${SHORTLINK_DOMAIN}
 
   cache:
-    local-max-size: 100000
+    l1-enabled: ${SHORTLINK_CACHE_L1_ENABLED:true}
+    l2-enabled: ${SHORTLINK_CACHE_L2_ENABLED:true}
+    local-max-size: ${SHORTLINK_CACHE_LOCAL_MAX_SIZE:100000}
     # Pub/Sub 漏收时限制其他实例持有旧 L1 的时间。
-    local-ttl-seconds: 5
+    local-ttl-seconds: ${SHORTLINK_CACHE_LOCAL_TTL_SECONDS:5}
 
   rate-limit:
+    enabled: ${SHORTLINK_RATE_LIMIT_ENABLED:true}
     create:        # 严格：写操作，刷量无正当理由
-      capacity: 20
-      refill-per-sec: 10
+      capacity: ${SHORTLINK_RATE_LIMIT_CREATE_CAPACITY:20}
+      refill-per-sec: ${SHORTLINK_RATE_LIMIT_CREATE_REFILL_PER_SEC:10}
     redirect:      # 宽松：正常用户会高频访问同一短链
-      capacity: 200
-      refill-per-sec: 100
+      capacity: ${SHORTLINK_RATE_LIMIT_REDIRECT_CAPACITY:200}
+      refill-per-sec: ${SHORTLINK_RATE_LIMIT_REDIRECT_REFILL_PER_SEC:100}
 
   risk:
-    block-private-network: true
-    blocked-domains: evil.example,phishing.test
-    allowed-domains:
+    block-private-network: ${SHORTLINK_RISK_BLOCK_PRIVATE_NETWORK:true}
+    blocked-domains: ${SHORTLINK_RISK_BLOCKED_DOMAINS:}
+    allowed-domains: ${SHORTLINK_RISK_ALLOWED_DOMAINS:}
 
 logging:
   level:
