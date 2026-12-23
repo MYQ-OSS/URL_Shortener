@@ -35,7 +35,7 @@ Dockerfile 包含 Node 前端构建阶段，镜像会将页面一并打入 JAR�
 | 页面 | 功能 | 后端接口 |
 |---|---|---|
 | 链接工作台 | 创建、列表、启用/停用、复制、二维码、状态筛选 | `/api/link`、`/api/link/list`、`/api/link/{code}/enable` / `disable` |
-| 运行观察 | L1 读数、统计积压/丢弃/投递失败与落库水位 | `/admin/stats` |
+| 运行观察 | L1 读数、统计积压/丢弃/投递失败与落库水位（仅当前实例；零请求命中率显示 `—`） | `/admin/stats` |
 | 运行维护 | 本机缓存清理、过期清理、选择性更新黑白名单 | `/admin/cache/local/clear`、`/admin/expired/clean`、`/admin/risk/reload` |
 | 连接设置 | gid/API Token 连接、可选管理员 Token、断开/演示切换 | 连接时调用列表接口验证 |
 

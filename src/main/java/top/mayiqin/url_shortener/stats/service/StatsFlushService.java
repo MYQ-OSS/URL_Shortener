@@ -66,7 +66,6 @@ public class StatsFlushService {
                     flushBatch(json.readValue(payload, Batch.class));
                     redis.execute(acknowledge, List.of(StatsKeys.PENDING_BATCH), payload);
                 }
-                lastFlushAt = System.currentTimeMillis();
             } finally {
                 if (lock.isHeldByCurrentThread()) lock.unlock();
             }
@@ -95,13 +94,18 @@ public class StatsFlushService {
                     redis.opsForHyperLogLog().size(StatsKeys.uip(date, uri))});
         });
         // 回执与统计增量必须同事务；t_link 的冗余点击数在事务外按汇总值幂等回写。
+        boolean[] persisted = {false};
         tx.executeWithoutResult(status -> {
             int inserted = jdbc.update("INSERT IGNORE INTO t_stats_flush_batch (batch_id) VALUES (?)", batch.id());
             if (inserted != 0 && !rows.isEmpty()) {
                 jdbc.batchUpdate(UPSERT, rows);
-                flushedRows.addAndGet(rows.size());
+                persisted[0] = true;
             }
         });
+        if (persisted[0]) {
+            flushedRows.addAndGet(rows.size());
+            lastFlushAt = System.currentTimeMillis();
+        }
         for (String uri : uris) {
             Long total = jdbc.queryForObject(
                     "SELECT COALESCE(SUM(pv), 0) FROM t_link_stats_daily WHERE short_uri = ? AND hour = -1",

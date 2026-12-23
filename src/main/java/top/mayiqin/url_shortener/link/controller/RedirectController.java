@@ -2,6 +2,7 @@ package top.mayiqin.url_shortener.link.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,19 +41,25 @@ public class RedirectController {
         // 跳转接口的限流要"宽松"：正常用户可能高频访问同一个短链（刷新、多设备）。
         // 和创建接口的严格限流是两套完全不同的策略。
         if (!rateLimiter.tryAcquireRedirect(clientIpResolver.resolve(request), shortUri)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .cacheControl(CacheControl.noStore())
+                    .build();
         }
 
         String target = queryService.resolve(shortUri);
         if (target == null) {
             // 失效/不存在 → 410 Gone，而不是 302 到首页（302 到首页会让用户困惑）
-            return ResponseEntity.status(HttpStatus.GONE).build();
+            // 状态可随启用/禁用变化，禁止浏览器缓存 410，否则恢复后仍会显示失效页。
+            return ResponseEntity.status(HttpStatus.GONE)
+                    .cacheControl(CacheControl.noStore())
+                    .build();
         }
 
         // 统计走异步，且绝不能影响跳转：内部已做"发送失败降级本地暂存"
         statsCollector.record(shortUri, request);
 
         return ResponseEntity.status(HttpStatus.FOUND)     // 302
+                .cacheControl(CacheControl.noStore())
                 .location(URI.create(target))
                 .build();
     }

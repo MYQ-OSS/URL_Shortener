@@ -30,7 +30,7 @@ const rows = computed(() => {
 const metrics = computed(() => [
   { label: '已加载链接', value: workspace.loadedSummary.total },
   { label: '正常启用', value: workspace.loadedSummary.active },
-  { label: '访问合计', value: workspace.loadedSummary.clicks },
+  { label: '已加载访问量', value: workspace.loadedSummary.clicks },
   { label: '有期限的链接', value: workspace.loadedSummary.expiring },
 ])
 

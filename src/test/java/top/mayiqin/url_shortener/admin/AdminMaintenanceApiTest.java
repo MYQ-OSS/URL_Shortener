@@ -54,7 +54,7 @@ class AdminMaintenanceApiTest {
             Locale.setDefault(Locale.GERMANY);
             mvc.perform(get("/admin/stats").header("X-Admin-Token", TOKEN))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.localCache.hitRate").value("1.0000"))
+                    .andExpect(jsonPath("$.localCache.hitRate").value("0.0000"))
                     .andExpect(jsonPath("$.stats.deliveryMode").value("best-effort"))
                     .andExpect(jsonPath("$.stats.bufferCapacity").value(4096))
                     .andExpect(jsonPath("$.idGenerator").doesNotExist())

@@ -57,7 +57,8 @@ public class AdminController {
         local.put("size", localCache.estimatedSize());
         local.put("hitCount", cs.hitCount());
         local.put("missCount", cs.missCount());
-        local.put("hitRate", String.format(Locale.ROOT, "%.4f", cs.hitRate()));
+        local.put("hitRate", cs.hitCount() + cs.missCount() == 0
+                ? "0.0000" : String.format(Locale.ROOT, "%.4f", cs.hitRate()));
         local.put("evictionCount", cs.evictionCount());
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("pending", statsCollector.pendingCount());

@@ -11,7 +11,11 @@ const actionBusy = ref(false)
 const confirmation = ref<{ title: string; message: string; run: () => Promise<void> } | null>(null)
 const risk = reactive({ changeBlocked: false, changeAllowed: false, blocked: '', allowed: '' })
 const riskError = ref('')
-const hitRate = computed(() => Math.max(0, Math.min(100, Number(workspace.stats?.localCache.hitRate || 0) * 100)))
+const hitRate = computed(() => {
+  const cache = workspace.stats?.localCache
+  if (!cache || cache.hitCount + cache.missCount === 0) return null
+  return Math.max(0, Math.min(100, Number(cache.hitRate || 0) * 100))
+})
 const lastFlush = computed(() => workspace.stats?.stats.lastFlushAt ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(workspace.stats.stats.lastFlushAt) : '尚无成功落库')
 const maintenance = [
   { action: 'cache' as const, icon: Layers, title: '清理本机缓存', description: '清空当前服务实例的 L1 缓存。' },
@@ -55,7 +59,7 @@ onMounted(() => { if (workspace.hasAdmin) workspace.refreshOperations().catch(()
 <template>
   <div class="page operations-page">
     <header class="page-heading">
-      <div><h1>运行观察</h1><p>缓存命中与访问趋势统计。</p></div>
+      <div><h1>运行观察</h1><p>缓存命中与访问趋势统计（仅当前服务实例，非集群汇总）。</p></div>
       <button class="button button-outline" :disabled="!workspace.hasAdmin || workspace.loadingOperations" @click="refresh">
         <RefreshCw :size="16" :class="{ spin: workspace.loadingOperations }" />刷新状态
       </button>
@@ -82,7 +86,11 @@ onMounted(() => { if (workspace.hasAdmin) workspace.refreshOperations().catch(()
         <div class="observatory-grid">
           <section class="cache-instrument">
             <h2>本地缓存</h2>
-            <div class="cache-reading"><strong>{{ hitRate.toFixed(1) }}<small>%</small></strong><span>命中率</span></div>
+            <div class="cache-reading">
+              <strong v-if="hitRate !== null">{{ hitRate.toFixed(1) }}<small>%</small></strong>
+              <strong v-else>—</strong>
+              <span>{{ hitRate === null ? '命中率（暂无请求）' : '命中率' }}</span>
+            </div>
             <dl class="cache-instrument-footer">
               <div><dt>命中</dt><dd>{{ number(workspace.stats.localCache.hitCount) }}</dd></div>
               <div><dt>未命中</dt><dd>{{ number(workspace.stats.localCache.missCount) }}</dd></div>
@@ -98,7 +106,7 @@ onMounted(() => { if (workspace.hasAdmin) workspace.refreshOperations().catch(()
             </dl>
           </section>
         </div>
-        <p class="field-help">访问趋势统计使用有界内存队列（{{ number(workspace.stats.stats.bufferCapacity) }} 条）。队列满或进程崩溃可能丢失事件，不用于计费或审计。</p>
+        <p class="field-help">访问趋势统计使用有界内存队列（{{ number(workspace.stats.stats.bufferCapacity) }} 条）。队列满或进程崩溃可能丢失事件，不用于计费或审计。以上读数仅来自当前服务实例，进程重启后清零；pending 归零只表示当前实例内存队列已清空，不代表统计已经落库。</p>
         <section class="maintenance-panel">
           <header><h2>维护操作</h2><p>执行前会提示影响范围。</p></header>
           <div class="maintenance-list">
